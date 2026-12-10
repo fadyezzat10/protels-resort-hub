@@ -3712,7 +3712,7 @@ PROACTIVE BEHAVIOR:
 
   app.get("/api/cms/meta-ads", requireAuth, async (req, res) => {
     const accessToken = process.env.META_ACCESS_TOKEN?.trim();
-    const rawAccountId = process.env.META_AD_ACCOUNT_ID?.trim();
+    const rawAccountId = (process.env.META_AD_ACCOUNT_ID || "1109927491938238").trim();
     const accountId = rawAccountId?.replace(/^act_/, "");
 
     if (!accessToken || !accountId || !/^\\d+$/.test(accountId)) {
@@ -3793,7 +3793,7 @@ PROACTIVE BEHAVIOR:
         campaigns,
       });
     } catch (error: any) {
-      const status = error?.status === 190 || error?.status === 200 ? 401 : 502;
+      const status = error?.code === 190 || error?.status === 401 || error?.status === 403 ? 401 : 502;
       if (error?.name === "AbortError") {
         return res.status(504).json({ message: "Meta API request timed out. Please try again." });
       }
