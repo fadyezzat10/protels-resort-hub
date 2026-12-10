@@ -3705,5 +3705,111 @@ PROACTIVE BEHAVIOR:
   });
   // ── End Promotional Popup ──────────────────────────────────────────────
 
+
+  // ── Meta Ads (read-only) ───────────────────────────────────────────────
+  const META_API_VERSION = "v27.0";
+  const META_DATE_PRESETS = new Set(["today", "yesterday", "last_7d", "last_30d", "this_month", "last_month"]);
+
+  app.get("/api/cms/meta-ads", requireAuth, async (req, res) => {
+    const accessToken = process.env.META_ACCESS_TOKEN?.trim();
+    const rawAccountId = process.env.META_AD_ACCOUNT_ID?.trim();
+    const accountId = rawAccountId?.replace(/^act_/, "");
+
+    if (!accessToken || !accountId || !/^\\d+$/.test(accountId)) {
+      return res.json({ configured: false });
+    }
+
+    const requestedPreset = typeof req.query.date_preset === "string" ? req.query.date_preset : "last_30d";
+    const datePreset = META_DATE_PRESETS.has(requestedPreset) ? requestedPreset : "last_30d";
+    const baseUrl = `https://graph.facebook.com/${META_API_VERSION}`;
+
+    const fetchMetaJson = async (url: URL) => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
+      try {
+        const response = await fetch(url, { signal: controller.signal, headers: { Accept: "application/json" } });
+        const payload = await response.json() as any;
+        if (!response.ok) {
+          const message = typeof payload?.error?.message === "string" ? payload.error.message : "Meta API request failed";
+          const error = new Error(message) as Error & { status?: number; code?: number };
+          error.status = response.status;
+          error.code = payload?.error?.code;
+          throw error;
+        }
+        return payload;
+      } finally {
+        clearTimeout(timeout);
+      }
+    };
+
+    try {
+      const accountUrl = new URL(`${baseUrl}/act_${accountId}`);
+      accountUrl.searchParams.set("fields", "name,currency,account_id");
+      accountUrl.searchParams.set("access_token", accessToken);
+
+      const insightsUrl = new URL(`${baseUrl}/act_${accountId}/insights`);
+      insightsUrl.searchParams.set("level", "account");
+      insightsUrl.searchParams.set("date_preset", datePreset);
+      insightsUrl.searchParams.set("fields", "spend,impressions,reach,clicks,ctr,cpc,cpm,frequency,actions,cost_per_action_type");
+      insightsUrl.searchParams.set("access_token", accessToken);
+
+      const campaignsUrl = new URL(`${baseUrl}/act_${accountId}/campaigns`);
+      campaignsUrl.searchParams.set("limit", "100");
+      campaignsUrl.searchParams.set("fields", `id,name,status,effective_status,objective,insights.date_preset(${datePreset}){spend,impressions,reach,clicks,ctr}`);
+      campaignsUrl.searchParams.set("access_token", accessToken);
+
+      const [account, insightsResult] = await Promise.all([
+        fetchMetaJson(accountUrl),
+        fetchMetaJson(insightsUrl),
+      ]);
+
+      const campaigns: any[] = [];
+      let nextUrl: URL | null = campaignsUrl;
+      while (nextUrl && campaigns.length < 500) {
+        const page = await fetchMetaJson(nextUrl);
+        if (Array.isArray(page?.data)) campaigns.push(...page.data);
+        const next = page?.paging?.next;
+        if (typeof next !== "string") {
+          nextUrl = null;
+        } else {
+          const parsedNext = new URL(next);
+          if (parsedNext.hostname !== "graph.facebook.com" || !parsedNext.pathname.startsWith(`/${META_API_VERSION}/`)) {
+            throw new Error("Meta returned an unexpected pagination URL");
+          }
+          nextUrl = parsedNext;
+        }
+      }
+
+      return res.json({
+        configured: true,
+        accountId,
+        accountName: account?.name || "Protels La Plage",
+        currency: account?.currency || "USD",
+        datePreset,
+        insights: insightsResult?.data?.[0] || {
+          spend: "0", impressions: "0", reach: "0", clicks: "0", ctr: "0",
+          cpc: "0", cpm: "0", frequency: "0", actions: [], cost_per_action_type: [],
+        },
+        campaigns,
+      });
+    } catch (error: any) {
+      const status = error?.status === 190 || error?.status === 200 ? 401 : 502;
+      if (error?.name === "AbortError") {
+        return res.status(504).json({ message: "Meta API request timed out. Please try again." });
+      }
+      console.error("[meta-ads] API request failed:", {
+        status: error?.status || null,
+        code: error?.code || null,
+        message: typeof error?.message === "string" ? error.message.slice(0, 240) : "Unknown error",
+      });
+      return res.status(status).json({
+        message: status === 401
+          ? "Meta access token is invalid or does not have access to this ad account."
+          : "Unable to retrieve Meta Ads data. Check the Meta app permissions and try again.",
+      });
+    }
+  });
+  // ── End Meta Ads ───────────────────────────────────────────────────────
+
   return httpServer;
 }
