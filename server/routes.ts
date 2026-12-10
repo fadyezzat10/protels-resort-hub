@@ -3793,7 +3793,7 @@ PROACTIVE BEHAVIOR:
         campaigns,
       });
     } catch (error: any) {
-      const status = error?.code === 190 || error?.status === 401 || error?.status === 403 ? 401 : 502;
+      const status = error?.code === 190 || error?.code === 200 || error?.status === 401 || error?.status === 403 ? 401 : 502;
       if (error?.name === "AbortError") {
         return res.status(504).json({ message: "Meta API request timed out. Please try again." });
       }
