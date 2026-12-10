@@ -25,6 +25,7 @@ import {
   Mail,
   Megaphone,
   Layout,
+  BarChart3,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,7 @@ import { Button } from "@/components/ui/button";
 const navItems = [
   { href: "/controlpanal/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/controlpanal/messages", label: "الرسائل", icon: Mail },
+  { href: "/controlpanal/meta-ads", label: "Meta Ads", icon: BarChart3 },
   { href: "/controlpanal/pages", label: "Pages", icon: FileText },
   { href: "/controlpanal/hotels", label: "Hotels", icon: Building2 },
   { href: "/controlpanal/blog", label: "Blog", icon: Newspaper },
