@@ -112,6 +112,7 @@ const CMSMessages = lazy(() => import("./pages/cms/CMSMessages"));
 const CMSPromotionalPopup = lazy(() => import("./pages/cms/CMSPromotionalPopup"));
 const CMSNavigation = lazy(() => import("./pages/cms/CMSNavigation"));
 const CMSFooter = lazy(() => import("./pages/cms/CMSFooter"));
+const CMSMetaAds = lazy(() => import("@/pages/cms/CMSMetaAds"));
 
 const AdminToolbar = lazy(() => import("@/components/AdminToolbar"));
 const FloatingEditToolbar = lazy(() => import("@/components/FloatingEditToolbar"));
@@ -169,6 +170,7 @@ function Router() {
         <Route path="/controlpanal/promotional-popup" component={CMSPromotionalPopup} />
         <Route path="/controlpanal/navigation" component={CMSNavigation} />
         <Route path="/controlpanal/footer" component={CMSFooter} />
+        <Route path="/controlpanal/meta-ads" component={CMSMetaAds} />
         
         <Route path="/hotels/:hotelId" component={HotelDetails} />
         <Route path="/hotels/:hotelId/:section" component={HotelDetails} />
